@@ -56,7 +56,15 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 15 testes: 14 testes de integração da API (CRUD, validações, catálogo, estoque e pedidos, incluindo snapshot de preços, baixa de estoque e rollback integral em caso de estoque insuficiente) e 1 teste de persistência JPA.
+Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 17 testes: 14 testes de integração da API (CRUD, validações, catálogo, estoque e pedidos, incluindo snapshot de preços, baixa de estoque e rollback integral em caso de estoque insuficiente), 1 teste de persistência JPA e 2 testes unitários de imutabilidade dos DTOs de pedido.
+
+## Qualidade e segurança
+
+O comando `mvn clean verify` executa os testes, gera o relatório JaCoCo e verifica a cobertura mínima de 80% das linhas e 70% dos branches. O SpotBugs também é executado no ciclo `verify`, falhando o build para achados de severidade alta ou crítica.
+
+Relatório de cobertura HTML: `target/site/jacoco/index.html`.
+
+A análise de vulnerabilidades de dependências é opcional e fica isolada no profile `security`, para não tornar o build comum lento nem depender da atualização do banco CVE a cada execução. Execute `mvn -Psecurity clean verify`; configure a variável de ambiente `NVD_API_KEY` (chave gratuita obtida no portal NVD) antes da primeira execução. A atualização inicial da base CVE pode ser demorada, especialmente sem a chave, devido aos limites de consulta da NVD. O relatório é gerado em `target/dependency-check-report.html` e `target/dependency-check-report.json`. O build falha quando encontra vulnerabilidade com CVSS igual ou superior a 7.0.
 
 ## API do catálogo
 
@@ -149,6 +157,7 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 - Fase 1/6 — Fundação: concluída.
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
-- Fase 4/6 — Pedidos: em andamento (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
+- Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
+- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
