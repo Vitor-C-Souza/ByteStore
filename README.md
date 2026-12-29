@@ -184,6 +184,18 @@ O Tomcat externo gerencia o ciclo de vida do servlet e do contexto web. Não exe
 - O Tomcat externo usa a porta 8080 por padrão. Se ela estiver ocupada, ajuste `conf/server.xml` antes de iniciar o servidor.
 - Não é necessário Docker.
 
+### Teste de implantação externa
+
+Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. O teste confirmou:
+
+- Health check `/bytestore/actuator/health` com status `UP`.
+- Criação de categoria e produto (`201 Created`).
+- Ajuste de estoque (`200 OK`).
+- Criação de pedido (`201 Created`) e consulta posterior (`200 OK`).
+- Baixa transacional de 2 unidades: estoque ajustado de 5 para 3.
+
+O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
+
 ## Progresso
 
 - Fase 1/6 — Fundação: concluída.
