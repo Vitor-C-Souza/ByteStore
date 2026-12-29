@@ -13,6 +13,10 @@ public record OrderResponse(
         List<OrderItemResponse> items
 ) {
 
+    public OrderResponse {
+        items = List.copyOf(items);
+    }
+
     public static OrderResponse from(CustomerOrder order) {
         return new OrderResponse(
                 order.getId(),

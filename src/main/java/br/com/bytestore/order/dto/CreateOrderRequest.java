@@ -10,4 +10,10 @@ public record CreateOrderRequest(
         @Size(max = 50, message = "O pedido pode possuir no máximo 50 itens.")
         List<@Valid OrderItemRequest> items
 ) {
+
+    public CreateOrderRequest {
+        if (items != null) {
+            items = List.copyOf(items);
+        }
+    }
 }
