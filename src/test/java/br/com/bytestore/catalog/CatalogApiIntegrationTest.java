@@ -254,7 +254,7 @@ class CatalogApiIntegrationTest {
 
     private String extractId(MvcResult result) throws Exception {
         String response = result.getResponse().getContentAsString();
-        return com.fasterxml.jackson.databind.json.JsonMapper.builder()
+        return tools.jackson.databind.json.JsonMapper.builder()
                 .build()
                 .readTree(response)
                 .get("id")
