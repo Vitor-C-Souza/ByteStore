@@ -148,9 +148,53 @@ Os pedidos já usam `BigDecimal` para preço unitário, subtotal de cada item e 
 - O Hibernate usa `ddl-auto: validate`: valida o schema, mas não cria nem altera tabelas.
 - H2 é o banco padrão para desenvolvimento e testes, sem dependência de Docker.
 
-## Objetivo de aprendizagem: Apache Tomcat
+## Apache Tomcat externo
 
-A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase posterior, será configurada para empacotamento WAR e implantação em uma instalação externa do Apache Tomcat. Vamos estudar o ciclo de inicialização, o tratamento de requisições, a integração com o Spring MVC e a configuração do servidor.
+O ByteStore agora é empacotado como WAR para implantação em um Apache Tomcat externo. O projeto permanece executável como aplicação Spring Boot, mas o Tomcat é fornecido pelo ambiente de execução (`provided`) quando implantado como WAR. A classe principal estende `SpringBootServletInitializer` para permitir que o container externo inicialize o contexto Spring.
+
+### Compatibilidade
+
+- Java 21.
+- Apache Tomcat 10.1.x (Jakarta Servlet 6.0), compatível com Spring Boot 3.5.
+- Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 3 utiliza APIs `jakarta.*`.
+
+### Gerar o WAR
+
+```bash
+mvn clean verify
+```
+
+O artefato é gerado em `target/bytestore-0.0.1-SNAPSHOT.war`. O mesmo artefato também mantém as dependências necessárias para execução com `java -jar`, incluindo o Tomcat embutido na área `WEB-INF/lib-provided`.
+
+### Implantar no Windows
+
+1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 10.1.x no site oficial: https://tomcat.apache.org/download-10.cgi.
+2. Defina `JAVA_HOME` apontando para o JDK 21.
+3. Copie `target/bytestore-0.0.1-SNAPSHOT.war` para a pasta `webapps` da instalação do Tomcat, renomeando-o para `bytestore.war`.
+4. Execute `bin\startup.bat` dentro da pasta do Tomcat.
+5. Aguarde a implantação nos logs de `logs` e acesse `http://localhost:8080/bytestore/actuator/health`.
+6. A API ficará disponível sob o contexto `/bytestore`, por exemplo `http://localhost:8080/bytestore/api/products`.
+7. Para encerrar o servidor, execute `bin\shutdown.bat`.
+
+O Tomcat externo gerencia o ciclo de vida do servlet e do contexto web. Não execute `SpringApplication.run` em uma segunda instância durante a implantação externa: o método `configure` registra a classe principal no container. O método `main` permanece disponível para execução standalone.
+
+### Observações
+
+- O H2 em memória é adequado para demonstração; os dados são perdidos quando o processo do Tomcat é encerrado.
+- O Tomcat externo usa a porta 8080 por padrão. Se ela estiver ocupada, ajuste `conf/server.xml` antes de iniciar o servidor.
+- Não é necessário Docker.
+
+### Teste de implantação externa
+
+Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. O teste confirmou:
+
+- Health check `/bytestore/actuator/health` com status `UP`.
+- Criação de categoria e produto (`201 Created`).
+- Ajuste de estoque (`200 OK`).
+- Criação de pedido (`201 Created`) e consulta posterior (`200 OK`).
+- Baixa transacional de 2 unidades: estoque ajustado de 5 para 3.
+
+O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
 ## Progresso
 
@@ -158,6 +202,7 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
-- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs).
+- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs; PR #7 integrada, varredura CVE ainda pendente).
+- Fase 6/6 — Tomcat externo: em andamento (empacotamento WAR, inicialização via SpringBootServletInitializer e guia de implantação em Tomcat 10.1.x).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
