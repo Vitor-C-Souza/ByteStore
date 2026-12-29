@@ -80,7 +80,7 @@ jobs:
           python3 .github/scripts/convert_quality_reports.py "${args[@]}"
 
       - name: Run SonarQube Cloud analysis
-        if: steps.build.outcome == 'success' && env.SONAR_TOKEN != ''
+        if: steps.build.outcome == 'success' && env.SONAR_TOKEN != '' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
         run: >
           mvn --batch-mode --no-transfer-progress
           org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
@@ -95,6 +95,10 @@ jobs:
       - name: Warn when SonarQube Cloud token is unavailable
         if: env.SONAR_TOKEN == ''
         run: echo "::warning::SONAR_TOKEN is not configured; SonarQube Cloud analysis was skipped."
+
+      - name: Explain skipped Sonar branch analysis
+        if: steps.build.outcome == 'success' && env.SONAR_TOKEN != '' && github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: echo "SonarQube Cloud branch analysis is restricted to the main branch on the current plan; PR analysis remains enabled."
 
       - name: Upload quality reports
         if: always()
