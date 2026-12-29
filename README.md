@@ -179,7 +179,7 @@ O ByteStore agora é empacotado como WAR para implantação em um Apache Tomcat 
 ### Compatibilidade
 
 - Java 21.
-- Apache Tomcat 11.0.x (Jakarta Servlet 6.1), compatível com Spring Boot 4.0.
+- Apache Tomcat 11.0.x (Jakarta Servlet 6.1), compatível com Spring Boot 4.2.1.
 - Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 4 utiliza APIs `jakarta.*`.
 
 ### Gerar o WAR
@@ -188,13 +188,13 @@ O ByteStore agora é empacotado como WAR para implantação em um Apache Tomcat 
 mvn clean verify
 ```
 
-O artefato é gerado em `target/bytestore-0.0.1-SNAPSHOT.war`. O mesmo artefato também mantém as dependências necessárias para execução com `java -jar`, incluindo o Tomcat embutido na área `WEB-INF/lib-provided`.
+O artefato é gerado em `target/bytestore-1.0.0.war`. O mesmo artefato também mantém as dependências necessárias para execução com `java -jar`, incluindo o Tomcat embutido na área `WEB-INF/lib-provided`.
 
 ### Implantar no Windows
 
 1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 11.0.x no site oficial: https://tomcat.apache.org/download-11.cgi.
 2. Defina `JAVA_HOME` apontando para o JDK 21.
-3. Copie `target/bytestore-0.0.1-SNAPSHOT.war` para a pasta `webapps` da instalação do Tomcat, renomeando-o para `bytestore.war`.
+3. Copie `target/bytestore-1.0.0.war` para a pasta `webapps` da instalação do Tomcat, renomeando-o para `bytestore.war`.
 4. Execute `bin\startup.bat` dentro da pasta do Tomcat.
 5. Aguarde a implantação nos logs de `logs` e acesse `http://localhost:8080/bytestore/actuator/health`.
 6. A API ficará disponível sob o contexto `/bytestore`, por exemplo `http://localhost:8080/bytestore/api/products`.
@@ -220,7 +220,7 @@ Validação histórica da geração anterior: em 29/12/2026, o WAR baseado em Sp
 
 O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
-Validação atual após a migração: em 29/12/2026, o GitHub Actions executou o WAR do Spring Boot 4.2.1 em um Apache Tomcat 11.0.30 externo. O health check `/bytestore/actuator/health` retornou `UP`; a execução encerrou o Tomcat de teste ao final. Evidência: [GitHub Actions — run #78](https://github.com/Vitor-C-Souza/ByteStore/actions/runs/52596278778).
+Validação atual após a migração: em 29/12/2026, o GitHub Actions executou o WAR do Spring Boot 4.2.1 em um Apache Tomcat 11.0.30 externo. O health check `/bytestore/actuator/health` retornou `UP`; a execução encerrou o Tomcat de teste ao final. Evidência da validação atual: [GitHub Actions — run #81](https://github.com/Vitor-C-Souza/ByteStore/actions/runs/52596763500).
 
 ## Atualização de plataforma e segurança
 O workflow do GitHub Actions também valida o WAR em um Apache Tomcat 11.0.30 externo, usando a porta temporária 18080 e verificando o health check do Actuator antes de encerrar o servidor de teste.
