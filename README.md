@@ -21,7 +21,7 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 - Cadastro, consulta, atualização e remoção de categorias.
 - Cadastro, consulta, atualização e remoção de produtos.
 - Produto vinculado a uma categoria.
-- Consulta e atualização simples de estoque (próxima fase).
+- Consulta e ajuste simples de estoque, impedindo saldo negativo.
 - Criação e consulta de pedidos simplificados (fase futura).
 
 Autenticação, carrinho persistente, pagamentos reais e frontend não fazem parte deste MVP. A ideia é concluir uma API pequena e funcional antes de pensar em evoluções.
@@ -56,7 +56,7 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 7 testes: 6 testes de integração da API (CRUD, validações, rejeição de UUID inválido, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
+Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 11 testes: 10 testes de integração da API (CRUD, validações, estoque inicial zero, ajustes positivos/negativos e bloqueio de saldo negativo, rejeição de UUID inválido, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
 
 ## API do catálogo
 
@@ -103,6 +103,20 @@ Exemplo de criação:
 
 Todos os identificadores técnicos (IDs de categorias, produtos e relacionamentos) usam UUID. O UUID é gerado automaticamente pela aplicação por meio do Hibernate. O SKU continua sendo o identificador comercial único do produto. Os campos são validados na entrada. Preços devem ser positivos e ter no máximo duas casas decimais. Nomes de categorias e SKUs de produtos são únicos.
 
+## Estoque
+
+Todo produto começa com estoque igual a zero. A quantidade é persistida em products.stock_quantity, com restrição no banco para impedir valores negativos.
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | /api/products/{productId}/stock | Consulta o estoque de um produto |
+| PATCH | /api/products/{productId}/stock | Ajusta a quantidade em estoque |
+
+O ajuste recebe uma variação, não um novo saldo absoluto: valores positivos adicionam unidades e valores negativos retiram unidades.
+
+Exemplo de entrada para adicionar 10 unidades: {"quantityChange": 10}.
+
+Ajustes iguais a zero são rejeitados com HTTP 400. Uma operação que deixaria o estoque negativo é rejeitada com HTTP 409, sem alterar a quantidade armazenada. Produto inexistente retorna HTTP 404.
 ## Valores monetários
 
 Os valores monetários usam `BigDecimal` no Java e `DECIMAL(12, 2)` no banco de dados. O preço do produto já segue esse padrão na entidade, nos DTOs e na validação da API. Preços aceitam no máximo duas casas decimais; valores com precisão maior são rejeitados.
@@ -121,7 +135,7 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 ## Progresso
 
 - Fase 1/6 — Fundação: concluída.
-- Fase 2/6 — Catálogo: em andamento (persistência, DTOs, validações, serviços, endpoints e testes de integração).
-- Próxima fase: estoque simples, com validação para impedir saldo negativo.
+- Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
+- Fase 3/6 — Estoque: em andamento (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.

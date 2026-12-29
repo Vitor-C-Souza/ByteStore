@@ -45,6 +45,9 @@ public class Product {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
+    @Column(name = "stock_quantity", nullable = false)
+    private int stockQuantity;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
@@ -61,6 +64,13 @@ public class Product {
         this.description = description;
         this.price = price;
         this.category = category;
+    }
+
+    public void updateStock(int stockQuantity) {
+        if (stockQuantity < 0) {
+            throw new IllegalArgumentException("O estoque não pode ser negativo.");
+        }
+        this.stockQuantity = stockQuantity;
     }
 
     public void update(
