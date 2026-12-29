@@ -68,7 +68,7 @@ A análise de vulnerabilidades de dependências é opcional e fica isolada no pr
 
 ### SonarQube Cloud
 
-O projeto `Vitor-C-Souza_ByteStore` é analisado pela organização `vitor-c-souza` no SonarQube Cloud. A análise é executada pelo GitHub Actions com o SonarScanner for Maven e importa:
+O projeto `Vitor-C-Souza_ByteStore` é analisado pela organização `vitor-c-souza` no SonarQube Cloud. O GitHub Actions executa o SonarScanner for Maven em dois cenários: (1) análise completa quando há `push` na branch principal `main`; (2) análise de Pull Requests direcionadas a `development` ou `main`. Pushes em `development` e em branches de trabalho continuam executando build, testes e Dependency-Check, mas não iniciam análise independente de branch no SonarQube Cloud, pois o plano atual da organização permite análise completa somente na branch principal. Isso evita a falha `Organization is not allowed to access data from non main branches` sem desativar a análise de PRs. A análise completa da `main` só será executada depois que esta configuração chegar à branch principal e ocorrer um novo push nela. As análises importam:
 
 - Cobertura JaCoCo pelo relatório XML em `target/site/jacoco/jacoco.xml`.
 - Achados SpotBugs e vulnerabilidades OWASP Dependency-Check por meio de um relatório genérico de issues externas.
@@ -76,7 +76,7 @@ O projeto `Vitor-C-Souza_ByteStore` é analisado pela organização `vitor-c-sou
 
 O script `.github/scripts/convert_quality_reports.py` converte o XML do SpotBugs e o JSON do Dependency-Check para o formato genérico aceito por `sonar.externalIssuesReportPaths`; quatro testes automatizados cobrem a conversão, o mapeamento de localização e a classificação de severidade. Vulnerabilidades de dependências são vinculadas à declaração da dependência direta no `pom.xml` quando a relação transitiva permite identificá-la; caso contrário, ficam vinculadas ao início do POM. Os relatórios originais HTML/JSON continuam disponíveis em `target` e são publicados como artefato do GitHub Actions por 14 dias.
 
-Para consultar os achados importados, abra o projeto no SonarQube Cloud e acesse **Analysis > Issues**. Use **All issues** e filtre por **Software quality: Security**, severidade e regra/CVE. Os achados importados são issues externas: suas regras não aparecem na página **Rules** nem nos Quality Profiles; a origem continua sendo o Dependency-Check. O relatório HTML original permanece disponível no artefato `quality-reports` do GitHub Actions para investigação detalhada.
+Para consultar o inventário completo de achados, abra a análise da branch principal `main` no projeto SonarQube Cloud e acesse **Issues**; a análise de Pull Request mostra apenas os problemas atribuídos às alterações daquela PR, então vulnerabilidades preexistentes em dependências podem não aparecer nela. Os achados importados são issues externas: suas regras não aparecem na página **Rules** nem nos Quality Profiles; a origem continua sendo o Dependency-Check. O relatório HTML/JSON original permanece disponível no artefato `quality-reports` do GitHub Actions para investigação detalhada. Enquanto a configuração ainda não tiver chegado à `main`, consulte os relatórios do artefato da execução para visualizar a lista completa de CVEs.
 
 #### Configuração necessária no GitHub e SonarQube Cloud
 
