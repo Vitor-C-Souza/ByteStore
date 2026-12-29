@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - development
+      - 'feature/**'
+      - 'fix/**'
+      - 'hotfix/**'
+  pull_request:
+    branches:
+      - development
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build, security and SonarQube Cloud
+    runs-on: ubuntu-latest
+    env:
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build, test and generate quality reports
+        id: build
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Test WAR on external Tomcat 11
+        if: steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          TOMCAT_VERSION="11.0.30"
+          TOMCAT_ARCHIVE="$RUNNER_TEMP/apache-tomcat-$TOMCAT_VERSION.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://dlcdn.apache.org/tomcat/tomcat-11/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz" \
+            --output "$TOMCAT_ARCHIVE"
+          tar -xzf "$TOMCAT_ARCHIVE" -C "$RUNNER_TEMP"
+          export CATALINA_HOME="$RUNNER_TEMP/apache-tomcat-$TOMCAT_VERSION"
+          sed -i 's/port="8080"/port="18080"/' "$CATALINA_HOME/conf/server.xml"
+          cp target/bytestore-1.0.0.war "$CATALINA_HOME/webapps/bytestore.war"
+          "$CATALINA_HOME/bin/catalina.sh" start
+          cleanup() {
+            "$CATALINA_HOME/bin/catalina.sh" stop || true
+          }
+          trap cleanup EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:18080/bytestore/actuator/health \
+              | python3 -c "import json,sys; assert json.load(sys.stdin)['status'] == 'UP'"; then
+              echo "WAR deployed successfully on external Tomcat $TOMCAT_VERSION."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "WAR did not become healthy on external Tomcat $TOMCAT_VERSION."
+          cat "$CATALINA_HOME/logs/catalina.out"
+          exit 1
+
+      - name: Restore OWASP Dependency-Check data cache
+        if: env.NVD_API_KEY != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data/
+          key: ${{ runner.os }}-dependency-check-13.1.0-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-dependency-check-13.1.0-
+
+      - name: Run OWASP Dependency-Check
+        id: dependency_check
+        if: env.NVD_API_KEY != ''
+        continue-on-error: true
+        run: >
+          mvn --batch-mode --no-transfer-progress
+          -Psecurity
+          org.owasp:dependency-check-maven:13.1.0:check
+
+      - name: Warn when NVD API key is unavailable
+        if: env.NVD_API_KEY == ''
+        run: echo "::warning::NVD_API_KEY is not configured; Dependency-Check was skipped."
+
+      - name: Test external report converter
+        if: steps.build.outcome == 'success'
+        run: python3 -m unittest discover -s .github/scripts/tests -v
+
+      - name: Convert SpotBugs and Dependency-Check reports
+        if: steps.build.outcome == 'success'
+        run: |
+          args=(--spotbugs target/spotbugsXml.xml --pom pom.xml --output target/sonar-external-issues.json)
+          if [[ -f target/dependency-check-report.json ]]; then
+            args+=(--dependency-check target/dependency-check-report.json)
+          fi
+          python3 .github/scripts/convert_quality_reports.py "${args[@]}"
+
+      - name: Run SonarQube Cloud analysis
+        if: steps.build.outcome == 'success' && env.SONAR_TOKEN != '' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+        run: >
+          mvn --batch-mode --no-transfer-progress
+          org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          -Dsonar.organization=vitor-c-souza
+          -Dsonar.projectKey=Vitor-C-Souza_ByteStore
+          -Dsonar.sources=src/main/java,pom.xml
+          -Dsonar.tests=src/test/java
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.externalIssuesReportPaths=target/sonar-external-issues.json
+          -Dsonar.qualitygate.wait=true
+
+      - name: Warn when SonarQube Cloud token is unavailable
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::SONAR_TOKEN is not configured; SonarQube Cloud analysis was skipped."
+
+      - name: Explain skipped Sonar branch analysis
+        if: steps.build.outcome == 'success' && env.SONAR_TOKEN != '' && github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: echo "SonarQube Cloud branch analysis is restricted to the main branch on the current plan; PR analysis remains enabled."
+
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            target/dependency-check-report.html
+            target/dependency-check-report.json
+            target/spotbugsXml.xml
+            target/site/jacoco/
+            target/sonar-external-issues.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Save OWASP Dependency-Check data cache
+        if: always() && env.NVD_API_KEY != '' && steps.dependency_check.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data/
+          key: ${{ runner.os }}-dependency-check-13.1.0-${{ github.run_id }}
+
+      - name: Preserve the Dependency-Check security gate
+        if: always() && steps.dependency_check.outcome == 'failure'
+        run: |
+          echo "::error::OWASP Dependency-Check found vulnerabilities or could not complete successfully."
+          exit 1
