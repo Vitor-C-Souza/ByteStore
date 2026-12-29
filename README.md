@@ -221,6 +221,8 @@ Validação histórica da geração anterior: em 29/12/2026, o WAR baseado em Sp
 O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
 ## Atualização de plataforma e segurança
+O workflow do GitHub Actions também valida o WAR em um Apache Tomcat 11.0.30 externo, usando a porta temporária 18080 e verificando o health check do Actuator antes de encerrar o servidor de teste.
+
 
 O projeto está migrando da linha Spring Boot 3.5 para Spring Boot 4.2.1 para receber versões mantidas do Spring Framework e Spring Data, corrigindo vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível passa a ser Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
 
