@@ -56,7 +56,7 @@ jobs:
           tar -xzf "$TOMCAT_ARCHIVE" -C "$RUNNER_TEMP"
           export CATALINA_HOME="$RUNNER_TEMP/apache-tomcat-$TOMCAT_VERSION"
           sed -i 's/port="8080"/port="18080"/' "$CATALINA_HOME/conf/server.xml"
-          cp target/bytestore-0.0.1-SNAPSHOT.war "$CATALINA_HOME/webapps/bytestore.war"
+          cp target/bytestore-1.0.0.war "$CATALINA_HOME/webapps/bytestore.war"
           "$CATALINA_HOME/bin/catalina.sh" start
           cleanup() {
             "$CATALINA_HOME/bin/catalina.sh" stop || true
