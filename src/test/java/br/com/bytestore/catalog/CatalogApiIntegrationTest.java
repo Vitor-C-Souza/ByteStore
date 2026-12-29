@@ -168,6 +168,79 @@ class CatalogApiIntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void shouldRejectDuplicateCategoryNameAfterTrimmingWhitespace() throws Exception {
+        MvcResult categoryCreation = mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Periféricos",
+                                  "description": "Acessórios"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String categoryId = extractId(categoryCreation);
+
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": " Periféricos ",
+                                  "description": "Categoria duplicada"
+                                }
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(put("/api/categories/{id}", categoryId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Periféricos",
+                                  "description": "Descrição atualizada"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Periféricos"));
+    }
+
+    @Test
+    void shouldRejectDuplicateProductSkuButAllowKeepingItsOwnSku() throws Exception {
+        MvcResult categoryCreation = mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Periféricos",
+                                  "description": "Acessórios"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String categoryId = extractId(categoryCreation);
+
+        MvcResult productCreation = mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson("MOU-001", "Mouse sem fio", "129.90", categoryId)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String productId = extractId(productCreation);
+
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson(" MOU-001 ", "Outro mouse", "99.90", categoryId)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(put("/api/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson("MOU-001", "Mouse gamer", "159.90", categoryId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sku").value("MOU-001"))
+                .andExpect(jsonPath("$.name").value("Mouse gamer"));
+    }
+
     private String extractId(MvcResult result) throws Exception {
         String response = result.getResponse().getContentAsString();
         return com.fasterxml.jackson.databind.json.JsonMapper.builder()

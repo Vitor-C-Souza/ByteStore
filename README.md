@@ -56,7 +56,7 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam H2 em memória e não precisam de Docker.
+Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 7 testes: 6 testes de integração da API (CRUD, validações, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
 
 ## API do catálogo
 
