@@ -203,6 +203,6 @@ O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confi
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
 - Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs; PR #7 integrada, varredura CVE ainda pendente).
-- Fase 6/6 — Tomcat externo: em andamento (empacotamento WAR, inicialização via SpringBootServletInitializer e guia de implantação em Tomcat 10.1.x).
+- Fase 6/6 — Tomcat externo: concluída (empacotamento WAR, inicialização via SpringBootServletInitializer, deploy real validado em Tomcat 10.1.63 e documentação de implantação).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
