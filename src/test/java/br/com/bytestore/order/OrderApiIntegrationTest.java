@@ -216,7 +216,7 @@ class OrderApiIntegrationTest {
     }
 
     private String extractId(MvcResult result) throws Exception {
-        return com.fasterxml.jackson.databind.json.JsonMapper.builder()
+        return tools.jackson.databind.json.JsonMapper.builder()
                 .build()
                 .readTree(result.getResponse().getContentAsString())
                 .get("id")
