@@ -21,7 +21,8 @@ class OrderDtoTest {
         items.clear();
 
         assertEquals(1, request.items().size());
-        assertThrows(UnsupportedOperationException.class, () -> request.items().clear());
+        List<OrderItemRequest> immutableItems = request.items();
+        assertThrows(UnsupportedOperationException.class, immutableItems::clear);
     }
 
     @Test
@@ -46,6 +47,7 @@ class OrderDtoTest {
         items.clear();
 
         assertEquals(1, response.items().size());
-        assertThrows(UnsupportedOperationException.class, () -> response.items().clear());
+        List<OrderItemResponse> immutableItems = response.items();
+        assertThrows(UnsupportedOperationException.class, immutableItems::clear);
     }
 }
