@@ -26,7 +26,11 @@ public class InventoryService {
     }
 
     public StockResponse adjust(UUID productId, StockAdjustmentRequest request) {
-        Product product = getProduct(productId);
+        Product product = productRepository.findByIdForUpdate(productId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Produto não encontrado."
+                ));
         int quantityChange = request.quantityChange();
 
         if (quantityChange == 0) {
