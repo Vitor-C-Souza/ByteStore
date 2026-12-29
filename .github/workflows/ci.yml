@@ -46,7 +46,7 @@ jobs:
 
       - name: Restore OWASP Dependency-Check data cache
         if: env.NVD_API_KEY != ''
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data/
           key: ${{ runner.os }}-dependency-check-13.1.0-${{ github.run_id }}
@@ -109,6 +109,13 @@ jobs:
             target/sonar-external-issues.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Save OWASP Dependency-Check data cache
+        if: always() && env.NVD_API_KEY != '' && steps.dependency_check.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data/
+          key: ${{ runner.os }}-dependency-check-13.1.0-${{ github.run_id }}
 
       - name: Preserve the Dependency-Check security gate
         if: always() && steps.dependency_check.outcome == 'failure'
