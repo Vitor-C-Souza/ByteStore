@@ -22,7 +22,7 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 - Cadastro, consulta, atualização e remoção de produtos.
 - Produto vinculado a uma categoria.
 - Consulta e ajuste simples de estoque, impedindo saldo negativo.
-- Criação e consulta de pedidos simplificados (fase futura).
+- Criação e consulta de pedidos, com snapshot de itens/preços e baixa transacional do estoque.
 
 Autenticação, carrinho persistente, pagamentos reais e frontend não fazem parte deste MVP. A ideia é concluir uma API pequena e funcional antes de pensar em evoluções.
 
@@ -56,7 +56,7 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 11 testes: 10 testes de integração da API (CRUD, validações, estoque inicial zero, ajustes positivos/negativos e bloqueio de saldo negativo, rejeição de UUID inválido, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
+Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 15 testes: 14 testes de integração da API (CRUD, validações, catálogo, estoque e pedidos, incluindo snapshot de preços, baixa de estoque e rollback integral em caso de estoque insuficiente) e 1 teste de persistência JPA.
 
 ## API do catálogo
 
@@ -117,11 +117,23 @@ O ajuste recebe uma variação, não um novo saldo absoluto: valores positivos a
 Exemplo de entrada para adicionar 10 unidades: {"quantityChange": 10}.
 
 Ajustes iguais a zero são rejeitados com HTTP 400. Uma operação que deixaria o estoque negativo é rejeitada com HTTP 409, sem alterar a quantidade armazenada. Produto inexistente retorna HTTP 404.
+## Pedidos
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| POST | `/api/orders` | Cria um pedido e baixa o estoque dos produtos |
+| GET | `/api/orders` | Lista pedidos do mais recente para o mais antigo |
+| GET | `/api/orders/{id}` | Consulta um pedido e seus itens |
+
+O corpo da criação recebe uma lista de produtos e quantidades. Cada produto pode aparecer apenas uma vez por pedido; o limite é de 50 itens. O preço unitário, SKU e nome são copiados para o item no momento da compra, preservando o histórico mesmo que o cadastro do produto seja alterado depois. O subtotal de cada item e o total do pedido são calculados com `BigDecimal`.
+
+A criação e a baixa de estoque acontecem na mesma transação. Os produtos são bloqueados durante a operação para evitar que pedidos concorrentes ou ajustes manuais consumam o mesmo saldo. Se algum item não tiver estoque suficiente, o pedido inteiro é rejeitado com HTTP 409 e nenhuma quantidade é alterada. Produto inexistente retorna HTTP 404 e dados inválidos retornam HTTP 400.
+
 ## Valores monetários
 
 Os valores monetários usam `BigDecimal` no Java e `DECIMAL(12, 2)` no banco de dados. O preço do produto já segue esse padrão na entidade, nos DTOs e na validação da API. Preços aceitam no máximo duas casas decimais; valores com precisão maior são rejeitados.
 
-Na fase de pedidos, o preço unitário de cada item, o subtotal do item e o total do pedido também deverão usar `BigDecimal`, sem conversões para `float` ou `double`.
+Os pedidos já usam `BigDecimal` para preço unitário, subtotal de cada item e total, sem conversões para `float` ou `double`.
 ## Persistência
 
 - O Flyway cria as tabelas a partir de `src/main/resources/db/migration`.
@@ -136,6 +148,7 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 
 - Fase 1/6 — Fundação: concluída.
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
-- Fase 3/6 — Estoque: em andamento (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
+- Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
+- Fase 4/6 — Pedidos: em andamento (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
