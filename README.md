@@ -5,7 +5,7 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 ## Stack
 
 - Java 21
-- Spring Boot 4.0.11
+- Spring Boot 4.2.1
 - Maven
 - Spring Web
 - Spring Data JPA / Hibernate
@@ -222,7 +222,7 @@ O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confi
 
 ## Atualização de plataforma e segurança
 
-O projeto está migrando da linha Spring Boot 3.5 para Spring Boot 4.0.11 para receber versões mantidas do Spring Framework e Spring Data, corrigindo vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível passa a ser Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
+O projeto está migrando da linha Spring Boot 3.5 para Spring Boot 4.2.1 para receber versões mantidas do Spring Framework e Spring Data, corrigindo vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível passa a ser Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
 
 O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, Flyway e testes de MVC/JPA. As verificações de segurança permanecem ativas: o limite de falha continua em CVSS 7.0, sem supressões genéricas. A validação final depende do build, testes, Dependency-Check e novo teste de implantação do WAR no Tomcat 11.
 
@@ -233,6 +233,6 @@ O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, F
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
 - Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs e SonarQube Cloud integrados; Dependency-Check mantém o gate CVSS 7.0 e a correção das dependências vulneráveis está em validação na PR de migração).
-- Fase 6/6 — Tomcat externo: em revalidação após a migração para Spring Boot 4.0.11 e Tomcat 11.0.x (WAR e inicialização via SpringBootServletInitializer preservados).
+- Fase 6/6 — Tomcat externo: em revalidação após a migração para Spring Boot 4.2.1 e Tomcat 11.0.x (WAR e inicialização via SpringBootServletInitializer preservados).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
