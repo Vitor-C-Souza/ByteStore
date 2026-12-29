@@ -66,6 +66,28 @@ Relatório de cobertura HTML: `target/site/jacoco/index.html`.
 
 A análise de vulnerabilidades de dependências é opcional e fica isolada no profile `security`, para não tornar o build comum lento nem depender da atualização do banco CVE a cada execução. Execute `mvn -Psecurity clean verify`; configure a variável de ambiente `NVD_API_KEY` (chave gratuita obtida no portal NVD) antes da primeira execução. A atualização inicial da base CVE pode ser demorada, especialmente sem a chave, devido aos limites de consulta da NVD. O relatório é gerado em `target/dependency-check-report.html` e `target/dependency-check-report.json`. O build falha quando encontra vulnerabilidade com CVSS igual ou superior a 7.0.
 
+### SonarQube Cloud
+
+O projeto `Vitor-C-Souza_ByteStore` é analisado pela organização `vitor-c-souza` no SonarQube Cloud. A análise é executada pelo GitHub Actions com o SonarScanner for Maven e importa:
+
+- Cobertura JaCoCo pelo relatório XML em `target/site/jacoco/jacoco.xml`.
+- Achados SpotBugs e vulnerabilidades OWASP Dependency-Check por meio de um relatório genérico de issues externas.
+- Análise nativa de código Java e o Quality Gate do SonarQube Cloud.
+
+O script `.github/scripts/convert_quality_reports.py` converte o XML do SpotBugs e o JSON do Dependency-Check para o formato genérico aceito por `sonar.externalIssuesReportPaths`; quatro testes automatizados cobrem a conversão, o mapeamento de localização e a classificação de severidade. Vulnerabilidades de dependências são vinculadas à declaração da dependência direta no `pom.xml` quando a relação transitiva permite identificá-la; caso contrário, ficam vinculadas ao início do POM. Os relatórios originais HTML/JSON continuam disponíveis em `target` e são publicados como artefato do GitHub Actions por 14 dias.
+
+#### Configuração necessária no GitHub e SonarQube Cloud
+
+1. No SonarQube Cloud, desative **Automatic Analysis** para este projeto, pois a análise baseada em CI não pode executar simultaneamente com a análise automática.
+2. Gere um token com permissão **Execute Analysis** no projeto.
+3. Cadastre o token como GitHub Actions Secret com o nome `SONAR_TOKEN`.
+4. Mantenha o secret `NVD_API_KEY` configurado para permitir a atualização da base de vulnerabilidades da NVD.
+
+O workflow usa a chave de projeto `Vitor-C-Souza_ByteStore` e a organização `vitor-c-souza`. Se `SONAR_TOKEN` não estiver configurado, a análise do SonarQube Cloud será ignorada com um aviso. Se `NVD_API_KEY` não estiver disponível, a etapa de Dependency-Check será ignorada; a análise SonarQube ainda poderá importar os achados do SpotBugs, mas não haverá issues de dependências nessa execução.
+
+A etapa de Dependency-Check pode falhar quando encontrar CVSS igual ou superior a 7.0, mas o workflow continua temporariamente para converter e enviar os relatórios ao SonarQube Cloud. Ao final, o gate de segurança reprova o job, preservando o bloqueio original. O scanner também aguarda o resultado do Quality Gate do SonarQube Cloud.
+
+
 ## API do catálogo
 
 ### Categorias
@@ -202,7 +224,7 @@ O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confi
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
-- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs; PR #7 integrada, varredura CVE ainda pendente).
+- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, OWASP Dependency-Check e integração SonarQube Cloud em implementação; PR #7 integrada, vulnerabilidades CVE ainda pendentes de tratamento).
 - Fase 6/6 — Tomcat externo: em andamento (empacotamento WAR, inicialização via SpringBootServletInitializer e guia de implantação em Tomcat 10.1.x).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
