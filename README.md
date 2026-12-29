@@ -5,7 +5,7 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 ## Stack
 
 - Java 21
-- Spring Boot 3.5.x
+- Spring Boot 4.2.1
 - Maven
 - Spring Web
 - Spring Data JPA / Hibernate
@@ -64,7 +64,31 @@ O comando `mvn clean verify` executa os testes, gera o relatório JaCoCo e verif
 
 Relatório de cobertura HTML: `target/site/jacoco/index.html`.
 
-A análise de vulnerabilidades de dependências é opcional e fica isolada no profile `security`, para não tornar o build comum lento nem depender da atualização do banco CVE a cada execução. Execute `mvn -Psecurity clean verify`; configure a variável de ambiente `NVD_API_KEY` (chave gratuita obtida no portal NVD) antes da primeira execução. A atualização inicial da base CVE pode ser demorada, especialmente sem a chave, devido aos limites de consulta da NVD. O relatório é gerado em `target/dependency-check-report.html` e `target/dependency-check-report.json`. O build falha quando encontra vulnerabilidade com CVSS igual ou superior a 7.0.
+A análise de vulnerabilidades de dependências é opcional e fica isolada no profile `security`, para não tornar o build comum lento nem depender da atualização do banco CVE a cada execução. Execute `mvn -Psecurity clean verify`; configure a variável de ambiente `NVD_API_KEY` (chave gratuita obtida no portal NVD) antes da primeira execução. A atualização inicial da base CVE pode ser demorada, especialmente sem a chave, devido aos limites de consulta da NVD. No GitHub Actions, o workflow restaura o diretório local de dados do Dependency-Check (`~/.m2/repository/org/owasp/dependency-check-data/`) e salva explicitamente a base atualizada antes de aplicar o gate final de segurança, inclusive quando a análise encontra vulnerabilidades. A chave do cache inclui a versão 13.1.0 do Dependency-Check e cada execução cria uma nova chave, enquanto `restore-keys` recupera o cache anterior; assim, as atualizações feitas durante a análise podem ser reaproveitadas na próxima execução. A análise continua sendo executada em cada CI com `NVD_API_KEY`, para detectar vulnerabilidades recém-publicadas mesmo quando o código e as dependências não mudaram. O relatório é gerado em `target/dependency-check-report.html` e `target/dependency-check-report.json`. O build falha quando encontra vulnerabilidade com CVSS igual ou superior a 7.0.
+
+### SonarQube Cloud
+
+O projeto `Vitor-C-Souza_ByteStore` é analisado pela organização `vitor-c-souza` no SonarQube Cloud. O GitHub Actions executa o SonarScanner for Maven em dois cenários: (1) análise completa quando há `push` na branch principal `main`; (2) análise de Pull Requests direcionadas a `development` ou `main`. Pushes em `development` e em branches de trabalho continuam executando build, testes e Dependency-Check, mas não iniciam análise independente de branch no SonarQube Cloud, pois o plano atual da organização permite análise completa somente na branch principal. Isso evita a falha `Organization is not allowed to access data from non main branches` sem desativar a análise de PRs. A análise completa da `main` só será executada depois que esta configuração chegar à branch principal e ocorrer um novo push nela. As análises importam:
+
+- Cobertura JaCoCo pelo relatório XML em `target/site/jacoco/jacoco.xml`.
+- Achados SpotBugs e vulnerabilidades OWASP Dependency-Check por meio de um relatório genérico de issues externas.
+- Análise nativa de código Java e o Quality Gate do SonarQube Cloud.
+
+O script `.github/scripts/convert_quality_reports.py` converte o XML do SpotBugs e o JSON do Dependency-Check para o formato genérico aceito por `sonar.externalIssuesReportPaths`; quatro testes automatizados cobrem a conversão, o mapeamento de localização e a classificação de severidade. Vulnerabilidades de dependências são vinculadas à declaração da dependência direta no `pom.xml` quando a relação transitiva permite identificá-la; caso contrário, ficam vinculadas ao início do POM. Os relatórios originais HTML/JSON continuam disponíveis em `target` e são publicados como artefato do GitHub Actions por 14 dias.
+
+Para consultar o inventário completo de achados, abra a análise da branch principal `main` no projeto SonarQube Cloud e acesse **Issues**; a análise de Pull Request mostra apenas os problemas atribuídos às alterações daquela PR, então vulnerabilidades preexistentes em dependências podem não aparecer nela. Os achados importados são issues externas: suas regras não aparecem na página **Rules** nem nos Quality Profiles; a origem continua sendo o Dependency-Check. O relatório HTML/JSON original permanece disponível no artefato `quality-reports` do GitHub Actions para investigação detalhada. Enquanto a configuração ainda não tiver chegado à `main`, consulte os relatórios do artefato da execução para visualizar a lista completa de CVEs.
+
+#### Configuração necessária no GitHub e SonarQube Cloud
+
+1. No SonarQube Cloud, desative **Automatic Analysis** para este projeto, pois a análise baseada em CI não pode executar simultaneamente com a análise automática.
+2. Gere um token com permissão **Execute Analysis** no projeto.
+3. Cadastre o token como GitHub Actions Secret com o nome `SONAR_TOKEN`.
+4. Mantenha o secret `NVD_API_KEY` configurado para permitir a atualização da base de vulnerabilidades da NVD.
+
+O workflow usa a chave de projeto `Vitor-C-Souza_ByteStore` e a organização `vitor-c-souza`. Se `SONAR_TOKEN` não estiver configurado, a análise do SonarQube Cloud será ignorada com um aviso. Se `NVD_API_KEY` não estiver disponível, a etapa de Dependency-Check será ignorada; a análise SonarQube ainda poderá importar os achados do SpotBugs, mas não haverá issues de dependências nessa execução.
+
+A etapa de Dependency-Check pode falhar quando encontrar CVSS igual ou superior a 7.0, mas o workflow continua temporariamente para converter e enviar os relatórios ao SonarQube Cloud. Ao final, o gate de segurança reprova o job, preservando o bloqueio original. O scanner também aguarda o resultado do Quality Gate do SonarQube Cloud.
+
 
 ## API do catálogo
 
@@ -155,8 +179,8 @@ O ByteStore agora é empacotado como WAR para implantação em um Apache Tomcat 
 ### Compatibilidade
 
 - Java 21.
-- Apache Tomcat 10.1.x (Jakarta Servlet 6.0), compatível com Spring Boot 3.5.
-- Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 3 utiliza APIs `jakarta.*`.
+- Apache Tomcat 11.0.x (Jakarta Servlet 6.1), compatível com Spring Boot 4.0.
+- Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 4 utiliza APIs `jakarta.*`.
 
 ### Gerar o WAR
 
@@ -168,7 +192,7 @@ O artefato é gerado em `target/bytestore-0.0.1-SNAPSHOT.war`. O mesmo artefato 
 
 ### Implantar no Windows
 
-1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 10.1.x no site oficial: https://tomcat.apache.org/download-10.cgi.
+1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 11.0.x no site oficial: https://tomcat.apache.org/download-11.cgi.
 2. Defina `JAVA_HOME` apontando para o JDK 21.
 3. Copie `target/bytestore-0.0.1-SNAPSHOT.war` para a pasta `webapps` da instalação do Tomcat, renomeando-o para `bytestore.war`.
 4. Execute `bin\startup.bat` dentro da pasta do Tomcat.
@@ -186,7 +210,7 @@ O Tomcat externo gerencia o ciclo de vida do servlet e do contexto web. Não exe
 
 ### Teste de implantação externa
 
-Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. O teste confirmou:
+Validação histórica da geração anterior: em 29/12/2026, o WAR baseado em Spring Boot 3.5 foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. Essa evidência não substitui a validação da nova combinação Spring Boot 4/Tomcat 11. O teste confirmou:
 
 - Health check `/bytestore/actuator/health` com status `UP`.
 - Criação de categoria e produto (`201 Created`).
@@ -196,13 +220,23 @@ Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 
 
 O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
+Validação atual após a migração: em 29/12/2026, o GitHub Actions executou o WAR do Spring Boot 4.2.1 em um Apache Tomcat 11.0.30 externo. O health check `/bytestore/actuator/health` retornou `UP`; a execução encerrou o Tomcat de teste ao final. Evidência: [GitHub Actions — run #78](https://github.com/Vitor-C-Souza/ByteStore/actions/runs/52596278778).
+
+## Atualização de plataforma e segurança
+O workflow do GitHub Actions também valida o WAR em um Apache Tomcat 11.0.30 externo, usando a porta temporária 18080 e verificando o health check do Actuator antes de encerrar o servidor de teste.
+
+
+O projeto migrou da linha Spring Boot 3.5 para Spring Boot 4.2.1 para receber versões atuais do Spring Framework e Spring Data e corrigir as vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível é Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
+
+O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, Flyway e testes de MVC/JPA. As verificações de segurança permanecem ativas: o limite de falha continua em CVSS 7.0, sem supressões genéricas. No run #78 de 29/12/2026, o Dependency-Check não identificou vulnerabilidades no conjunto de dependências analisado; o JaCoCo registrou 95,24% de cobertura de linhas e 82,35% de branches; SpotBugs passou; e o Quality Gate do SonarQube Cloud foi aprovado. Esses resultados representam a fotografia da análise daquela execução, não uma garantia contra CVEs futuras.
+
 ## Progresso
 
 - Fase 1/6 — Fundação: concluída.
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
-- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, verificação opcional de vulnerabilidades e testes de imutabilidade dos DTOs; PR #7 integrada, varredura CVE ainda pendente).
-- Fase 6/6 — Tomcat externo: em andamento (empacotamento WAR, inicialização via SpringBootServletInitializer e guia de implantação em Tomcat 10.1.x).
+- Fase 5/6 — Qualidade: concluída (JaCoCo, SpotBugs, OWASP Dependency-Check com gate CVSS 7.0 e SonarQube Cloud Quality Gate aprovados no run #78; nenhuma vulnerabilidade identificada no relatório dessa execução).
+- Fase 6/6 — Tomcat externo: concluída (WAR validado em Tomcat 11.0.30 externo com Spring Boot 4.2.1, Java 21 e health check UP no run #78).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
