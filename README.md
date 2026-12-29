@@ -220,13 +220,15 @@ Validação histórica da geração anterior: em 29/12/2026, o WAR baseado em Sp
 
 O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
+Validação atual após a migração: em 29/12/2026, o GitHub Actions executou o WAR do Spring Boot 4.2.1 em um Apache Tomcat 11.0.30 externo. O health check `/bytestore/actuator/health` retornou `UP`; a execução encerrou o Tomcat de teste ao final. Evidência: [GitHub Actions — run #78](https://github.com/Vitor-C-Souza/ByteStore/actions/runs/52596278778).
+
 ## Atualização de plataforma e segurança
 O workflow do GitHub Actions também valida o WAR em um Apache Tomcat 11.0.30 externo, usando a porta temporária 18080 e verificando o health check do Actuator antes de encerrar o servidor de teste.
 
 
-O projeto está migrando da linha Spring Boot 3.5 para Spring Boot 4.2.1 para receber versões mantidas do Spring Framework e Spring Data, corrigindo vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível passa a ser Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
+O projeto migrou da linha Spring Boot 3.5 para Spring Boot 4.2.1 para receber versões atuais do Spring Framework e Spring Data e corrigir as vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível é Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
 
-O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, Flyway e testes de MVC/JPA. As verificações de segurança permanecem ativas: o limite de falha continua em CVSS 7.0, sem supressões genéricas. A validação final depende do build, testes, Dependency-Check e novo teste de implantação do WAR no Tomcat 11.
+O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, Flyway e testes de MVC/JPA. As verificações de segurança permanecem ativas: o limite de falha continua em CVSS 7.0, sem supressões genéricas. No run #78 de 29/12/2026, o Dependency-Check não identificou vulnerabilidades no conjunto de dependências analisado; o JaCoCo registrou 95,24% de cobertura de linhas e 82,35% de branches; SpotBugs passou; e o Quality Gate do SonarQube Cloud foi aprovado. Esses resultados representam a fotografia da análise daquela execução, não uma garantia contra CVEs futuras.
 
 ## Progresso
 
@@ -234,7 +236,7 @@ O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, F
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
-- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs e SonarQube Cloud integrados; Dependency-Check mantém o gate CVSS 7.0 e a correção das dependências vulneráveis está em validação na PR de migração).
-- Fase 6/6 — Tomcat externo: em revalidação após a migração para Spring Boot 4.2.1 e Tomcat 11.0.x (WAR e inicialização via SpringBootServletInitializer preservados).
+- Fase 5/6 — Qualidade: concluída (JaCoCo, SpotBugs, OWASP Dependency-Check com gate CVSS 7.0 e SonarQube Cloud Quality Gate aprovados no run #78; nenhuma vulnerabilidade identificada no relatório dessa execução).
+- Fase 6/6 — Tomcat externo: concluída (WAR validado em Tomcat 11.0.30 externo com Spring Boot 4.2.1, Java 21 e health check UP no run #78).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
