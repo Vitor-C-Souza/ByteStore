@@ -136,6 +136,7 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 
 - Fase 1/6 — Fundação: concluída.
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
-- Fase 3/6 — Estoque: em andamento (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
+- Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos, bloqueio de saldo negativo e integração na development pela PR #3).
+- Fase 4/6 — Pedidos: próxima etapa (criação e consulta de pedidos, snapshot de itens/preços e baixa transacional do estoque).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
