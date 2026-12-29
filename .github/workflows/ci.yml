@@ -44,6 +44,36 @@ jobs:
         id: build
         run: mvn --batch-mode --no-transfer-progress clean verify
 
+      - name: Test WAR on external Tomcat 11
+        if: steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          TOMCAT_VERSION: "11.0.30"
+          TOMCAT_ARCHIVE="$RUNNER_TEMP/apache-tomcat-$TOMCAT_VERSION.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://dlcdn.apache.org/tomcat/tomcat-11/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz" \
+            --output "$TOMCAT_ARCHIVE"
+          tar -xzf "$TOMCAT_ARCHIVE" -C "$RUNNER_TEMP"
+          export CATALINA_HOME="$RUNNER_TEMP/apache-tomcat-$TOMCAT_VERSION"
+          sed -i 's/port="8080"/port="18080"/' "$CATALINA_HOME/conf/server.xml"
+          cp target/bytestore-0.0.1-SNAPSHOT.war "$CATALINA_HOME/webapps/bytestore.war"
+          "$CATALINA_HOME/bin/catalina.sh" start
+          cleanup() {
+            "$CATALINA_HOME/bin/catalina.sh" stop || true
+          }
+          trap cleanup EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:18080/bytestore/actuator/health \
+              | python3 -c "import json,sys; assert json.load(sys.stdin)['status'] == 'UP'"; then
+              echo "WAR deployed successfully on external Tomcat $TOMCAT_VERSION."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "WAR did not become healthy on external Tomcat $TOMCAT_VERSION."
+          cat "$CATALINA_HOME/logs/catalina.out"
+          exit 1
+
       - name: Restore OWASP Dependency-Check data cache
         if: env.NVD_API_KEY != ''
         uses: actions/cache/restore@v4
