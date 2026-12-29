@@ -39,7 +39,9 @@ public class ProductService {
     }
 
     public ProductResponse create(ProductRequest request) {
-        if (productRepository.existsBySku(request.sku())) {
+        String sku = request.sku().trim();
+
+        if (productRepository.existsBySku(sku)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Já existe um produto com esse SKU."
@@ -48,7 +50,7 @@ public class ProductService {
 
         Category category = getCategory(request.categoryId());
         Product product = new Product(
-                request.sku().trim(),
+                sku,
                 request.name().trim(),
                 request.description(),
                 request.price(),
@@ -60,8 +62,9 @@ public class ProductService {
 
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = getProduct(id);
+        String sku = request.sku().trim();
 
-        if (productRepository.existsBySkuAndIdNot(request.sku(), id)) {
+        if (productRepository.existsBySkuAndIdNot(sku, id)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Já existe um produto com esse SKU."
@@ -70,7 +73,7 @@ public class ProductService {
 
         Category category = getCategory(request.categoryId());
         product.update(
-                request.sku().trim(),
+                sku,
                 request.name().trim(),
                 request.description(),
                 request.price(),

@@ -38,28 +38,31 @@ public class CategoryService {
     }
 
     public CategoryResponse create(CategoryRequest request) {
-        if (categoryRepository.existsByName(request.name())) {
+        String name = request.name().trim();
+
+        if (categoryRepository.existsByName(name)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Já existe uma categoria com esse nome."
             );
         }
 
-        Category category = new Category(request.name().trim(), request.description());
+        Category category = new Category(name, request.description());
         return CategoryResponse.from(categoryRepository.save(category));
     }
 
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = getCategory(id);
+        String name = request.name().trim();
 
-        if (categoryRepository.existsByNameAndIdNot(request.name(), id)) {
+        if (categoryRepository.existsByNameAndIdNot(name, id)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Já existe uma categoria com esse nome."
             );
         }
 
-        category.update(request.name().trim(), request.description());
+        category.update(name, request.description());
         return CategoryResponse.from(category);
     }
 

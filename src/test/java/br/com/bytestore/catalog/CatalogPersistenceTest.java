@@ -7,6 +7,7 @@ import br.com.bytestore.catalog.category.CategoryRepository;
 import br.com.bytestore.catalog.product.Product;
 import br.com.bytestore.catalog.product.ProductRepository;
 import java.math.BigDecimal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,12 @@ class CatalogPersistenceTest {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @BeforeEach
+    void cleanDatabase() {
+        productRepository.deleteAllInBatch();
+        categoryRepository.deleteAllInBatch();
+    }
 
     @Test
     void shouldPersistProductLinkedToCategory() {
