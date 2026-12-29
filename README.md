@@ -14,16 +14,17 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 - Jakarta Validation
 - Lombok
 - Spring Boot Actuator
-- JUnit 5 / Mockito
+- JUnit 5 / Mockito / Spring Boot Test
 
-## Escopo inicial
+## Escopo do MVP
 
-- Cadastro e consulta de categorias
-- Cadastro e consulta de produtos
-- Consulta e atualização simples de estoque
-- Criação e consulta de pedidos
+- Cadastro, consulta, atualização e remoção de categorias.
+- Cadastro, consulta, atualização e remoção de produtos.
+- Produto vinculado a uma categoria.
+- Consulta e atualização simples de estoque (próxima fase).
+- Criação e consulta de pedidos simplificados (fase futura).
 
-Autenticação e pagamentos reais estão fora do escopo inicial. O desenvolvimento será incremental, mantendo o projeto pequeno e evolutivo.
+Autenticação, carrinho persistente, pagamentos reais e frontend não fazem parte deste MVP. A ideia é concluir uma API pequena e funcional antes de pensar em evoluções.
 
 ## Executar a aplicação
 
@@ -45,6 +46,8 @@ Configuração JDBC do H2:
 - User: `sa`
 - Password: (vazio)
 
+Os dados do H2 em memória são descartados quando a aplicação é encerrada.
+
 ## Testes
 
 Execute a suíte automatizada com:
@@ -53,20 +56,58 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam o H2 em memória; não precisam de Docker.
+Os testes usam H2 em memória e não precisam de Docker.
 
-## Desenvolvimento do catálogo
+## API do catálogo
 
-A Fase 2 está em andamento. O primeiro passo implementa a persistência de categorias e produtos:
+### Categorias
 
-- Categoria com nome e descrição.
-- Produto com SKU, nome, descrição, preço e categoria.
-- Relacionamento muitos-para-um entre produto e categoria.
-- Migration Flyway `V1__create_catalog_tables.sql`.
-- Validação do schema pelo Hibernate (`ddl-auto: validate`).
-- Teste de persistência e relacionamento usando Spring Boot Test.
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/categories` | Lista categorias |
+| GET | `/api/categories/{id}` | Consulta uma categoria |
+| POST | `/api/categories` | Cadastra categoria |
+| PUT | `/api/categories/{id}` | Atualiza categoria |
+| DELETE | `/api/categories/{id}` | Remove categoria sem produtos vinculados |
 
-Os endpoints REST, DTOs e regras de negócio do catálogo serão adicionados nos próximos passos desta fase.
+Exemplo de criação:
+
+```json
+{
+  "name": "Periféricos",
+  "description": "Acessórios para computadores"
+}
+```
+
+### Produtos
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/products` | Lista produtos |
+| GET | `/api/products/{id}` | Consulta um produto |
+| POST | `/api/products` | Cadastra produto |
+| PUT | `/api/products/{id}` | Atualiza produto |
+| DELETE | `/api/products/{id}` | Remove produto |
+
+Exemplo de criação:
+
+```json
+{
+  "sku": "MOU-001",
+  "name": "Mouse sem fio",
+  "description": "Mouse óptico USB",
+  "price": 129.90,
+  "categoryId": 1
+}
+```
+
+Os campos são validados na entrada. Preços devem ser positivos e ter no máximo duas casas decimais. Nomes de categorias e SKUs de produtos são únicos.
+
+## Persistência
+
+- O Flyway cria as tabelas a partir de `src/main/resources/db/migration`.
+- O Hibernate usa `ddl-auto: validate`: valida o schema, mas não cria nem altera tabelas.
+- H2 é o banco padrão para desenvolvimento e testes, sem dependência de Docker.
 
 ## Objetivo de aprendizagem: Apache Tomcat
 
@@ -74,6 +115,8 @@ A aplicação começa usando o Tomcat embutido do Spring Boot. Em uma fase poste
 
 ## Progresso
 
-- Fase 1/7 — Fundação: concluída.
-- Fase 2/7 — Catálogo: em andamento (modelagem e persistência).
-- Próxima etapa: DTOs, validações, serviços e endpoints REST de categorias e produtos.
+- Fase 1/6 — Fundação: concluída.
+- Fase 2/6 — Catálogo: em andamento (persistência, DTOs, validações, serviços, endpoints e testes de integração).
+- Próxima fase: estoque simples, com validação para impedir saldo negativo.
+
+O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
