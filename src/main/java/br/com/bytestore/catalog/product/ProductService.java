@@ -5,6 +5,7 @@ import br.com.bytestore.catalog.category.CategoryRepository;
 import br.com.bytestore.catalog.product.dto.ProductRequest;
 import br.com.bytestore.catalog.product.dto.ProductResponse;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +35,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductResponse findById(Long id) {
+    public ProductResponse findById(UUID id) {
         return ProductResponse.from(getProduct(id));
     }
 
@@ -60,7 +61,7 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(product));
     }
 
-    public ProductResponse update(Long id, ProductRequest request) {
+    public ProductResponse update(UUID id, ProductRequest request) {
         Product product = getProduct(id);
         String sku = request.sku().trim();
 
@@ -83,11 +84,11 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
-    public void delete(Long id) {
+    public void delete(UUID id) {
         productRepository.delete(getProduct(id));
     }
 
-    private Product getProduct(Long id) {
+    private Product getProduct(UUID id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -95,7 +96,7 @@ public class ProductService {
                 ));
     }
 
-    private Category getCategory(Long id) {
+    private Category getCategory(UUID id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,

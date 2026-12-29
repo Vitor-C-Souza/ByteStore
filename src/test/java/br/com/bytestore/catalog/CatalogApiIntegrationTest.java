@@ -138,9 +138,12 @@ class CatalogApiIntegrationTest {
                                   "name": "Produto inválido",
                                   "description": "",
                                   "price": 0,
-                                  "categoryId": 0
+                                  "categoryId": "not-a-uuid"
                                 }
                                 """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/categories/{id}", "not-a-uuid"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -257,7 +260,7 @@ class CatalogApiIntegrationTest {
                   "name": "%s",
                   "description": "Produto para teste",
                   "price": %s,
-                  "categoryId": %s
+                  "categoryId": "%s"
                 }
                 """.formatted(sku, name, price, categoryId);
     }

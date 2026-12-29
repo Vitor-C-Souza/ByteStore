@@ -5,6 +5,7 @@ import br.com.bytestore.catalog.product.dto.ProductResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +32,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ProductResponse findById(@PathVariable Long id) {
+    public ProductResponse findById(@PathVariable UUID id) {
         return productService.findById(id);
     }
 
@@ -47,14 +48,14 @@ public class ProductController {
 
     @PutMapping("/{id}")
     public ProductResponse update(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @Valid @RequestBody ProductRequest request
     ) {
         return productService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();
     }

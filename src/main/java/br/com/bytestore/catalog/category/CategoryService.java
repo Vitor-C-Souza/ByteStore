@@ -4,6 +4,7 @@ import br.com.bytestore.catalog.category.dto.CategoryRequest;
 import br.com.bytestore.catalog.category.dto.CategoryResponse;
 import br.com.bytestore.catalog.product.ProductRepository;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,7 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public CategoryResponse findById(Long id) {
+    public CategoryResponse findById(UUID id) {
         return CategoryResponse.from(getCategory(id));
     }
 
@@ -51,7 +52,7 @@ public class CategoryService {
         return CategoryResponse.from(categoryRepository.save(category));
     }
 
-    public CategoryResponse update(Long id, CategoryRequest request) {
+    public CategoryResponse update(UUID id, CategoryRequest request) {
         Category category = getCategory(id);
         String name = request.name().trim();
 
@@ -66,7 +67,7 @@ public class CategoryService {
         return CategoryResponse.from(category);
     }
 
-    public void delete(Long id) {
+    public void delete(UUID id) {
         Category category = getCategory(id);
 
         if (productRepository.existsByCategoryId(id)) {
@@ -79,7 +80,7 @@ public class CategoryService {
         categoryRepository.delete(category);
     }
 
-    private Category getCategory(Long id) {
+    private Category getCategory(UUID id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,

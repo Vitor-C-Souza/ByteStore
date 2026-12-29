@@ -56,7 +56,7 @@ Execute a suíte automatizada com:
 mvn clean verify
 ```
 
-Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 7 testes: 6 testes de integração da API (CRUD, validações, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
+Os testes usam H2 em memória e não precisam de Docker. A suíte atual contém 7 testes: 6 testes de integração da API (CRUD, validações, rejeição de UUID inválido, proteção de categoria com produtos, rejeição de nomes/SKUs duplicados mesmo com espaços nas extremidades e atualização mantendo o próprio nome/SKU) e 1 teste de persistência JPA.
 
 ## API do catálogo
 
@@ -97,11 +97,11 @@ Exemplo de criação:
   "name": "Mouse sem fio",
   "description": "Mouse óptico USB",
   "price": 129.90,
-  "categoryId": 1
+  "categoryId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-Os campos são validados na entrada. Preços devem ser positivos e ter no máximo duas casas decimais. Nomes de categorias e SKUs de produtos são únicos.
+Todos os identificadores técnicos (IDs de categorias, produtos e relacionamentos) usam UUID. O UUID é gerado automaticamente pela aplicação por meio do Hibernate. O SKU continua sendo o identificador comercial único do produto. Os campos são validados na entrada. Preços devem ser positivos e ter no máximo duas casas decimais. Nomes de categorias e SKUs de produtos são únicos.
 
 ## Persistência
 

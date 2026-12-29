@@ -2,14 +2,15 @@ package br.com.bytestore.catalog.product.dto;
 
 import br.com.bytestore.catalog.product.Product;
 import java.math.BigDecimal;
+import java.util.UUID;
 
 public record ProductResponse(
-        Long id,
+        UUID id,
         String sku,
         String name,
         String description,
         BigDecimal price,
-        Long categoryId,
+        UUID categoryId,
         String categoryName
 ) {
 
