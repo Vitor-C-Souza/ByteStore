@@ -5,7 +5,7 @@ API REST enxuta de uma loja de tecnologia e hardware, desenvolvida como projeto 
 ## Stack
 
 - Java 21
-- Spring Boot 3.5.x
+- Spring Boot 4.0.10
 - Maven
 - Spring Web
 - Spring Data JPA / Hibernate
@@ -179,8 +179,8 @@ O ByteStore agora é empacotado como WAR para implantação em um Apache Tomcat 
 ### Compatibilidade
 
 - Java 21.
-- Apache Tomcat 10.1.x (Jakarta Servlet 6.0), compatível com Spring Boot 3.5.
-- Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 3 utiliza APIs `jakarta.*`.
+- Apache Tomcat 11.0.x (Jakarta Servlet 6.1), compatível com Spring Boot 4.0.
+- Não use Tomcat 9: ele implementa APIs `javax.*`, enquanto Spring Boot 4 utiliza APIs `jakarta.*`.
 
 ### Gerar o WAR
 
@@ -192,7 +192,7 @@ O artefato é gerado em `target/bytestore-0.0.1-SNAPSHOT.war`. O mesmo artefato 
 
 ### Implantar no Windows
 
-1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 10.1.x no site oficial: https://tomcat.apache.org/download-10.cgi.
+1. Instale um JDK 21 e baixe uma distribuição binária do Apache Tomcat 11.0.x no site oficial: https://tomcat.apache.org/download-11.cgi.
 2. Defina `JAVA_HOME` apontando para o JDK 21.
 3. Copie `target/bytestore-0.0.1-SNAPSHOT.war` para a pasta `webapps` da instalação do Tomcat, renomeando-o para `bytestore.war`.
 4. Execute `bin\startup.bat` dentro da pasta do Tomcat.
@@ -210,7 +210,7 @@ O Tomcat externo gerencia o ciclo de vida do servlet e do contexto web. Não exe
 
 ### Teste de implantação externa
 
-Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. O teste confirmou:
+Validação histórica da geração anterior: em 29/12/2026, o WAR baseado em Spring Boot 3.5 foi implantado e executado com sucesso em um Apache Tomcat 10.1.63 externo, usando Java 21.0.13.1 e a porta temporária 18080. Essa evidência não substitui a validação da nova combinação Spring Boot 4/Tomcat 11. O teste confirmou:
 
 - Health check `/bytestore/actuator/health` com status `UP`.
 - Criação de categoria e produto (`201 Created`).
@@ -220,13 +220,19 @@ Em 29/12/2026, o WAR foi implantado e executado com sucesso em um Apache Tomcat 
 
 O servidor temporário foi encerrado ao final do teste e a porta 18080 foi confirmada como livre. Os dados de teste estavam no H2 em memória e não são persistidos.
 
+## Atualização de plataforma e segurança
+
+O projeto está migrando da linha Spring Boot 3.5 para Spring Boot 4.0.10 para receber versões mantidas do Spring Framework e Spring Data, corrigindo vulnerabilidades identificadas pelo OWASP Dependency-Check. A migração exige Servlet 6.1; por isso, o container externo compatível passa a ser Apache Tomcat 11.0.x. Java 21 permanece como versão mínima do projeto.
+
+O POM utiliza os starters modulares do Spring Boot 4 para Spring MVC, Jackson, Flyway e testes de MVC/JPA. As verificações de segurança permanecem ativas: o limite de falha continua em CVSS 7.0, sem supressões genéricas. A validação final depende do build, testes, Dependency-Check e novo teste de implantação do WAR no Tomcat 11.
+
 ## Progresso
 
 - Fase 1/6 — Fundação: concluída.
 - Fase 2/6 — Catálogo: concluída (CRUD de categorias e produtos, validações, UUID e testes de integração).
 - Fase 3/6 — Estoque: concluída (consulta, ajustes positivos/negativos e bloqueio de saldo negativo).
 - Fase 4/6 — Pedidos: concluída (criação, consulta, snapshot de itens/preços e baixa transacional do estoque).
-- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs, OWASP Dependency-Check e integração SonarQube Cloud em implementação; PR #7 integrada, vulnerabilidades CVE ainda pendentes de tratamento).
-- Fase 6/6 — Tomcat externo: em andamento (empacotamento WAR, inicialização via SpringBootServletInitializer e guia de implantação em Tomcat 10.1.x).
+- Fase 5/6 — Qualidade: em andamento (JaCoCo, SpotBugs e SonarQube Cloud integrados; Dependency-Check mantém o gate CVSS 7.0 e a correção das dependências vulneráveis está em validação na PR de migração).
+- Fase 6/6 — Tomcat externo: em revalidação após a migração para Spring Boot 4.0.10 e Tomcat 11.0.x (WAR e inicialização via SpringBootServletInitializer preservados).
 
 O projeto será evoluído em etapas pequenas. Não serão adicionadas camadas ou tecnologias que não sejam necessárias para o MVP.
