@@ -110,6 +110,14 @@ class CatalogApiIntegrationTest {
                         .content(productJson("MOU-001", "Mouse gamer", "159.90", categoryId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Mouse gamer"));
+        mockMvc.perform(put("/api/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(productJson("MOU-001", "Mouse gamer", "159.999", categoryId)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(159.90));
 
         mockMvc.perform(delete("/api/products/{id}", productId))
                 .andExpect(status().isNoContent());

@@ -103,6 +103,11 @@ Exemplo de criação:
 
 Todos os identificadores técnicos (IDs de categorias, produtos e relacionamentos) usam UUID. O UUID é gerado automaticamente pela aplicação por meio do Hibernate. O SKU continua sendo o identificador comercial único do produto. Os campos são validados na entrada. Preços devem ser positivos e ter no máximo duas casas decimais. Nomes de categorias e SKUs de produtos são únicos.
 
+## Valores monetários
+
+Os valores monetários usam `BigDecimal` no Java e `DECIMAL(12, 2)` no banco de dados. O preço do produto já segue esse padrão na entidade, nos DTOs e na validação da API. Preços aceitam no máximo duas casas decimais; valores com precisão maior são rejeitados.
+
+Na fase de pedidos, o preço unitário de cada item, o subtotal do item e o total do pedido também deverão usar `BigDecimal`, sem conversões para `float` ou `double`.
 ## Persistência
 
 - O Flyway cria as tabelas a partir de `src/main/resources/db/migration`.

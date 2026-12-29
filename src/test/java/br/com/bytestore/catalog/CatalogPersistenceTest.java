@@ -51,6 +51,7 @@ class CatalogPersistenceTest {
         assertThat(persistedProduct.getName()).isEqualTo("Mouse sem fio");
         assertThat(persistedProduct.getPrice())
                 .isEqualByComparingTo("129.90");
+        assertThat(persistedProduct.getPrice().scale()).isEqualTo(2);
         assertThat(persistedProduct.getCategory().getId())
                 .isEqualTo(category.getId());
     }
